@@ -42,38 +42,46 @@ mod pdh_gpu {
     use windows::Win32::System::Performance::{
         PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
         PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE_ITEM_W,
-        PDH_FMT_DOUBLE, PDH_MORE_DATA,
+        PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
     };
 
     /// RAII wrapper around a Windows PDH query for `\GPU Engine(*)\Utilization Percentage`.
     pub struct PdhGpuMonitor {
-        query: isize,
-        counter: isize,
+        query: PDH_HQUERY,
+        counter: PDH_HCOUNTER,
     }
+
+    // SAFETY: `PDH_HQUERY` and `PDH_HCOUNTER` wrap Win32 PDH opaque handles rather than Rust
+    // thread-local pointers, and `PdhGpuMonitor` is owned exclusively by `SystemMonitor` inside
+    // the single `spawn_engine_loop` Tokio task with serialized `&mut self` access.
+    unsafe impl Send for PdhGpuMonitor {}
 
     impl Drop for PdhGpuMonitor {
         fn drop(&mut self) {
-            if self.query != 0 {
+            if !self.query.is_invalid() {
                 // SAFETY: `self.query` is a valid PDH query handle opened by `PdhOpenQueryW`.
                 unsafe {
                     let _ = PdhCloseQuery(self.query);
                 }
-                self.query = 0;
+                self.query = PDH_HQUERY::default();
             }
         }
     }
 
     impl PdhGpuMonitor {
         pub fn try_new() -> Option<Self> {
-            let mut query: isize = 0;
+            let mut query = PDH_HQUERY::default();
             // SAFETY: `PCWSTR::null()` selects real-time datasource; `query` receives the handle.
             let open_status = unsafe { PdhOpenQueryW(PCWSTR::null(), 0, &mut query) };
-            if open_status != 0 || query == 0 {
+            if open_status != 0 || query.is_invalid() {
                 return None;
             }
 
-            let mut monitor = Self { query, counter: 0 };
-            let mut counter: isize = 0;
+            let mut monitor = Self {
+                query,
+                counter: PDH_HCOUNTER::default(),
+            };
+            let mut counter = PDH_HCOUNTER::default();
             // SAFETY: `monitor.query` is open and the counter path is a valid static wide string.
             let add_status = unsafe {
                 PdhAddEnglishCounterW(
@@ -83,7 +91,7 @@ mod pdh_gpu {
                     &mut counter,
                 )
             };
-            if add_status != 0 || counter == 0 {
+            if add_status != 0 || counter.is_invalid() {
                 return None;
             }
 

@@ -22,7 +22,7 @@ sysinfo = { version = "0.35", default-features = false, features = ["system", "n
 window-vibrancy = "0.8"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_Security",

@@ -177,7 +177,7 @@ mod win32 {
             PowerAction::Sleep => {
                 // SAFETY: `SetSuspendState(false, force_close, false)` transitions the OS to Sleep (S3/Modern Standby).
                 let ok = unsafe { SetSuspendState(false, force_close, false) };
-                if !ok.as_bool() {
+                if !ok {
                     return Err("SetSuspendState (sleep) returned false".to_string());
                 }
                 Ok("Entered sleep state".to_string())
@@ -185,7 +185,7 @@ mod win32 {
             PowerAction::Hibernate => {
                 // SAFETY: `SetSuspendState(true, force_close, false)` transitions the OS to Hibernate (S4).
                 let ok = unsafe { SetSuspendState(true, force_close, false) };
-                if !ok.as_bool() {
+                if !ok {
                     return Err("SetSuspendState (hibernate) returned false".to_string());
                 }
                 Ok("Entered hibernate state".to_string())
@@ -200,7 +200,7 @@ mod win32 {
                 // top-level windows (unlike `SendMessageW`), preventing timer freezes.
                 unsafe {
                     PostMessageW(
-                        HWND_BROADCAST,
+                        Some(HWND_BROADCAST),
                         WM_SYSCOMMAND,
                         WPARAM(SC_MONITORPOWER as usize),
                         LPARAM(2),

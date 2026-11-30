@@ -10,8 +10,8 @@ mod win32 {
     use std::ffi::c_void;
     use std::mem::{size_of, transmute};
     use tauri::WebviewWindow;
-    use windows::core::s;
-    use windows::Win32::Foundation::{BOOL, HWND};
+    use windows::core::{s, BOOL};
+    use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Dwm::{
         DwmSetWindowAttribute, DWMSBT_NONE, DWMWA_BORDER_COLOR, DWMWA_SYSTEMBACKDROP_TYPE,
         DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DWM_SYSTEMBACKDROP_TYPE,
