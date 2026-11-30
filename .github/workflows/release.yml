@@ -32,7 +32,7 @@ jobs:
       TARGET_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Checkout tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.TARGET_TAG }}
 
@@ -104,7 +104,7 @@ jobs:
       TARGET_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Checkout tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.TARGET_TAG }}
           fetch-depth: 0
