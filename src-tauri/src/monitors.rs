@@ -206,10 +206,12 @@ pub struct SystemMonitor {
 impl SystemMonitor {
     pub fn new() -> Self {
         let mut sys = System::new_with_specifics(
-            RefreshKind::nothing().with_cpu(CpuRefreshKind::nothing().with_cpu_usage()),
-        );
+            RefreshKind::nothing().with_cpu(CpuRefreshKind::nothing().with_usage()),
+        )
+        .expect("failed to initialize sysinfo::System");
         sys.refresh_cpu_usage();
-        let networks = Networks::new_with_refreshed_list();
+        let networks =
+            Networks::new_with_refreshed_list().expect("failed to initialize sysinfo::Networks");
         Self {
             sys,
             networks,
@@ -238,7 +240,11 @@ impl SystemMonitor {
         let mut rx_bytes: u64 = 0;
         let mut tx_bytes: u64 = 0;
         for (iface_name, data) in &self.networks {
-            if iface_name.to_ascii_lowercase().contains("loopback") {
+            if iface_name
+                .to_string_lossy()
+                .to_ascii_lowercase()
+                .contains("loopback")
+            {
                 continue;
             }
             rx_bytes = rx_bytes.saturating_add(data.received());
@@ -285,9 +291,11 @@ impl Default for SystemMonitor {
 }
 
 pub fn list_running_processes() -> Vec<ProcessInfo> {
-    let mut sys = System::new_with_specifics(
+    let Ok(mut sys) = System::new_with_specifics(
         RefreshKind::nothing().with_processes(ProcessRefreshKind::nothing().with_memory()),
-    );
+    ) else {
+        return Vec::new();
+    };
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
         true,
