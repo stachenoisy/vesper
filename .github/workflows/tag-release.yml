@@ -1,0 +1,154 @@
+name: Tag & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "SemVer bump type"
+        type: choice
+        required: true
+        default: "patch"
+        options:
+          - patch
+          - minor
+          - major
+          - custom
+      custom_version:
+        description: "Exact version without leading 'v' (only used when bump = custom, e.g. 0.2.0 or 0.2.0-beta.1)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    name: Bump Version & Create Tag
+    runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Compute next SemVer & update manifests
+        id: bump
+        shell: pwsh
+        env:
+          BUMP_TYPE: ${{ inputs.bump }}
+          CUSTOM_VERSION: ${{ inputs.custom_version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $nextVersion = node -e '
+            const fs = require("fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const current = pkg.version;
+            const bump = process.env.BUMP_TYPE;
+            const custom = (process.env.CUSTOM_VERSION || "").trim().replace(/^v/, "");
+
+            let next;
+            if (bump === "custom") {
+              if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(custom)) {
+                console.error("Invalid custom SemVer:", custom);
+                process.exit(1);
+              }
+              next = custom;
+            } else {
+              const coreMatch = current.match(/^(\d+)\.(\d+)\.(\d+)/);
+              if (!coreMatch) {
+                console.error("Current version is not valid SemVer:", current);
+                process.exit(1);
+              }
+              let [major, minor, patch] = coreMatch.slice(1).map(Number);
+              if (bump === "major") {
+                major += 1;
+                minor = 0;
+                patch = 0;
+              } else if (bump === "minor") {
+                minor += 1;
+                patch = 0;
+              } else {
+                patch += 1;
+              }
+              next = `${major}.${minor}.${patch}`;
+            }
+
+            if (next === current) {
+              console.error("Next version equals current version:", next);
+              process.exit(1);
+            }
+
+            process.stdout.write(next);
+          '
+
+          if ($LASTEXITCODE -ne 0) { throw "Failed to compute next version" }
+
+          $tag = "v$nextVersion"
+          git fetch --tags origin
+          if ($LASTEXITCODE -ne 0) { throw "git fetch --tags failed" }
+          $existingTag = git tag -l $tag
+          if ($existingTag) {
+            throw "Git tag $tag already exists."
+          }
+
+          npm version $nextVersion --no-git-tag-version
+          if ($LASTEXITCODE -ne 0) { throw "npm version failed" }
+
+          $env:NEXT_VERSION = $nextVersion
+          node -e '
+            const fs = require("fs");
+            const next = process.env.NEXT_VERSION;
+
+            const tauriConf = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8"));
+            tauriConf.version = next;
+            fs.writeFileSync("src-tauri/tauri.conf.json", JSON.stringify(tauriConf, null, 2) + "\n");
+
+            const cargoToml = fs.readFileSync("src-tauri/Cargo.toml", "utf8");
+            const updatedCargo = cargoToml.replace(
+              /^(\s*version\s*=\s*")[^"]+(")/m,
+              `$1${next}$2`
+            );
+            fs.writeFileSync("src-tauri/Cargo.toml", updatedCargo);
+          '
+          if ($LASTEXITCODE -ne 0) { throw "Failed to update Tauri/Cargo manifests" }
+
+          Push-Location src-tauri
+          try {
+            cargo update --workspace --offline
+            if ($LASTEXITCODE -ne 0) {
+              throw "cargo update --workspace --offline failed"
+            }
+          } finally {
+            Pop-Location
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add package.json package-lock.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock
+          git commit -m "chore(release): $tag"
+          git tag -a $tag -m "Vesper $tag"
+          git push origin HEAD:main
+          git push origin $tag
+
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+  release:
+    name: Build & Publish Release
+    needs: tag
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    permissions:
+      contents: write

@@ -1,0 +1,187 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to verify and publish (e.g. v0.1.0)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing Git tag to build and publish (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify Release Tag & Quality Gates
+    runs-on: windows-latest
+    env:
+      TARGET_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_TAG }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Validate tag matches project manifests
+        shell: pwsh
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = process.env.TARGET_TAG || "";
+            if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag)) {
+              console.error("Invalid SemVer tag format:", tag);
+              process.exit(1);
+            }
+            const expected = tag.slice(1);
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const tauri = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+            const cargoToml = fs.readFileSync("src-tauri/Cargo.toml", "utf8");
+            const cargoMatch = cargoToml.match(/^\s*version\s*=\s*"([^"]+)"/m);
+            const cargo = cargoMatch ? cargoMatch[1] : null;
+            if (pkg !== expected || tauri !== expected || cargo !== expected) {
+              console.error("Tag/version mismatch:", { expected, pkg, tauri, cargo });
+              process.exit(1);
+            }
+            console.log("Verified release tag", tag, "matches all manifests.");
+          '
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck frontend
+        run: npx tsc --noEmit
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Check Rust formatting
+        working-directory: src-tauri
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy lints
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run Rust unit tests
+        working-directory: src-tauri
+        run: cargo test --locked
+
+  publish:
+    name: Build Standalone Portable EXE & Publish Release
+    needs: verify
+    runs-on: windows-latest
+    env:
+      TARGET_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_TAG }}
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Set up Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build standalone portable Vesper.exe
+        run: npm run tauri build -- --no-bundle
+
+      - name: Package portable artifacts & SHA-256 checksums
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:TARGET_TAG
+          $exePath = "src-tauri\target\release\Vesper.exe"
+          if (-not (Test-Path $exePath)) {
+            throw "Expected release binary not found at $exePath"
+          }
+
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+          New-Item -ItemType Directory -Force -Path "release-staging" | Out-Null
+
+          Copy-Item $exePath "release-assets\Vesper.exe"
+          Copy-Item $exePath "release-staging\Vesper.exe"
+          Copy-Item "README.md" "release-staging\README.md"
+          Copy-Item "LICENSE" "release-staging\LICENSE"
+
+          $zipName = "Vesper-$tag-win64-portable.zip"
+          Compress-Archive -Path "release-staging\*" -DestinationPath "release-assets\$zipName" -Force
+
+          $hashes = @(
+            (Get-FileHash "release-assets\Vesper.exe" -Algorithm SHA256),
+            (Get-FileHash "release-assets\$zipName" -Algorithm SHA256)
+          ) | ForEach-Object {
+            "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))"
+          }
+          $hashes | Out-File -FilePath "release-assets\SHA256SUMS.txt" -Encoding utf8
+
+          $isPrerelease = if ($tag -match "-") { "true" } else { "false" }
+          "prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "zip_name=$zipName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TARGET_TAG }}
+          name: Vesper ${{ env.TARGET_TAG }}
+          generate_release_notes: true
+          prerelease: ${{ steps.package.outputs.prerelease == 'true' }}
+          body: |
+            ## Vesper ${{ env.TARGET_TAG }} — Windows 11 (x64)
+
+            Portable standalone release of **Vesper**, built directly from tag `${{ env.TARGET_TAG }}`.
+
+            ### Downloads
+            - `Vesper.exe` — Single standalone portable Windows 11 executable (no installer required)
+            - `${{ steps.package.outputs.zip_name }}` — Portable archive including `Vesper.exe`, `README.md`, and `LICENSE`
+            - `SHA256SUMS.txt` — SHA-256 verification checksums
+
+            ---
+          files: |
+            release-assets/Vesper.exe
+            release-assets/${{ steps.package.outputs.zip_name }}
+            release-assets/SHA256SUMS.txt

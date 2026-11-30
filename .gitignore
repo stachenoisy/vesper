@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build & generated artifacts
+dist/
+dist-ssr/
+release-assets/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Local AI / design references (not part of open-source build)
+.agents/
+design-ref/
+
+# Local env / OS files
+*.local
+.env
+.env.*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,176 @@
+/* iOS 26 Clear Crystal & Smoked Liquid Glass Material System (GPU-Antialiased, Zero Mask Hacks) */
+
+.glass-text {
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.glass-text-secondary {
+  color: rgba(255, 255, 255, 0.68);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+.glass-text-muted {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+/* Main Window Shell: Ultra-clear deep refractive glass glaze over native Win11 Acrylic */
+.liquid-glass-shell {
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(12, 15, 24, 0.26) 50%,
+    rgba(10, 12, 20, 0.36) 100%
+  );
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Segmented Control Track (Dark Clear Glass) */
+.liquid-segmented {
+  position: relative;
+  background: rgba(0, 0, 0, 0.22);
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+/* Active Floating Lens Pill inside Segmented Control */
+.liquid-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.11) 100%
+  );
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+/* Subtle Glass Preset Chips & Secondary Pill Buttons */
+.liquid-chip {
+  background: rgba(255, 255, 255, 0.045);
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.liquid-chip:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.liquid-chip-active {
+  background: rgba(255, 255, 255, 0.16);
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.liquid-pill-btn {
+  background: rgba(255, 255, 255, 0.06);
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.liquid-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.liquid-soft-row {
+  background: rgba(255, 255, 255, 0.045);
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Antialiased Jewel-Clean Translucent Primary CTA (Zero Mask Hacks, Zero Curved-Border Aliasing) */
+.liquid-cta {
+  position: relative;
+  background: var(--cta-bg, rgba(92, 108, 242, 0.82));
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 18px -4px var(--cta-glow, rgba(92, 108, 242, 0.38));
+  transition:
+    filter 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.liquid-cta:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px -4px var(--cta-glow, rgba(92, 108, 242, 0.5));
+}
+
+/* Clear-Smoked Layered Glass for Pure Transparent Floating Pill */
+.liquid-smoked-capsule {
+  position: relative;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(18, 22, 32, 0.78) 40%,
+    rgba(12, 15, 24, 0.86) 100%
+  );
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* Snooze Overlay: Refined Dark-Crystal Glass Matching Main Window (Static, Zero Idle Animation) */
+.liquid-snooze-shell {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      90% 50% at 50% -8%,
+      rgba(255, 118, 132, 0.12) 0%,
+      transparent 72%
+    ),
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(16, 20, 32, 0.8) 45%,
+      rgba(10, 13, 22, 0.88) 100%
+    );
+  background-clip: padding-box;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+}
+
+/* =====================================================================
+   Low GPU / Performance Mode Overrides (`<html data-low-gpu="true">`)
+   ===================================================================== */
+[data-low-gpu="true"] .liquid-glass-shell,
+[data-low-gpu="true"] .liquid-smoked-capsule,
+[data-low-gpu="true"] .liquid-snooze-shell {
+  background: #12141b !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
+
+[data-low-gpu="true"] .liquid-segmented,
+[data-low-gpu="true"] .liquid-lens,
+[data-low-gpu="true"] .liquid-chip,
+[data-low-gpu="true"] .liquid-chip-active,
+[data-low-gpu="true"] .liquid-pill-btn,
+[data-low-gpu="true"] .liquid-soft-row,
+[data-low-gpu="true"] .liquid-cta {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+}
+
+[data-low-gpu="true"] .glass-text,
+[data-low-gpu="true"] .glass-text-secondary {
+  text-shadow: none !important;
+}
