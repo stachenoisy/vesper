@@ -1,7 +1,7 @@
 [package]
 name = "vesper"
 version = "0.1.0"
-description = "Vesper — Windows 11 Liquid Glass Power Timer"
+description = "Vesper - Windows 11 Liquid Glass Power Timer"
 authors = ["Vesper"]
 edition = "2021"
 

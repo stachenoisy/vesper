@@ -54,7 +54,7 @@ export function SnoozeOverlayWindow() {
               </div>
               <div className="truncate text-[12.5px] font-medium glass-text">
                 {state.triggerReason
-                  ? `${state.triggerReason} — PC will ${actionMeta.verb}`
+                  ? `${state.triggerReason} - PC will ${actionMeta.verb}`
                   : `Your PC will ${actionMeta.verb} in`}
               </div>
             </div>

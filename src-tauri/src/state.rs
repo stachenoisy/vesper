@@ -191,11 +191,11 @@ impl AppStateSnapshot {
     pub fn tray_status_text(&self) -> String {
         let action_label = self.action.display_label();
         match self.phase {
-            TimerPhase::Idle => "Idle — No active timer".to_string(),
+            TimerPhase::Idle => "Idle - No active timer".to_string(),
             TimerPhase::Countdown => {
                 if self.is_paused {
                     format!(
-                        "Paused — {} ({})",
+                        "Paused - {} ({})",
                         action_label,
                         format_duration(self.remaining_seconds)
                     )
@@ -230,12 +230,12 @@ impl AppStateSnapshot {
                         self.smart_config.network_direction.display_label()
                     )
                 };
-                format!("{trigger} — {action_label}")
+                format!("{trigger} - {action_label}")
             }
             TimerPhase::SnoozeWarning => {
                 if self.is_paused {
                     format!(
-                        "Paused Warning — {} ({})",
+                        "Paused Warning - {} ({})",
                         action_label,
                         format_duration(self.remaining_seconds)
                     )
@@ -247,7 +247,7 @@ impl AppStateSnapshot {
                     )
                 }
             }
-            TimerPhase::Executed => format!("Completed — {action_label}"),
+            TimerPhase::Executed => format!("Completed - {action_label}"),
         }
     }
 }

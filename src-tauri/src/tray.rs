@@ -16,7 +16,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let status_item = MenuItem::with_id(
         app,
         "tray_status",
-        "Idle — No active timer",
+        "Idle - No active timer",
         false,
         None::<&str>,
     )?;
@@ -69,7 +69,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .tooltip("Vesper — Power Timer")
+        .tooltip("Vesper - Power Timer")
         .on_tray_icon_event(|tray, event| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -109,7 +109,7 @@ pub fn update_tray_status(app: &AppHandle, snapshot: &AppStateSnapshot) {
     }
 
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let _ = tray.set_tooltip(Some(format!("Vesper — {status_text}")));
+        let _ = tray.set_tooltip(Some(format!("Vesper - {status_text}")));
     }
 }
 

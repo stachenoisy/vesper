@@ -471,7 +471,7 @@ export function SmartTab({
                               %
                             </>
                           ) : (
-                            "—"
+                            "--"
                           )}
                         </strong>
                       </span>

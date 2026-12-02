@@ -171,14 +171,14 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ steps.package.outputs.prerelease == 'true' }}
           body: |
-            ## Vesper ${{ env.TARGET_TAG }} — Windows 11 (x64)
+            ## Vesper ${{ env.TARGET_TAG }} - Windows 11 (x64)
 
             Portable standalone release of **Vesper**, built directly from tag `${{ env.TARGET_TAG }}`.
 
             ### Downloads
-            - `Vesper.exe` — Single standalone portable Windows 11 executable (no installer required)
-            - `${{ steps.package.outputs.zip_name }}` — Portable archive including `Vesper.exe`, `README.md`, and `LICENSE`
-            - `SHA256SUMS.txt` — SHA-256 verification checksums
+            - `Vesper.exe`: Single standalone portable Windows 11 executable (no installer required)
+            - `${{ steps.package.outputs.zip_name }}`: Portable archive including `Vesper.exe`, `README.md`, and `LICENSE`
+            - `SHA256SUMS.txt`: SHA-256 verification checksums
 
             ---
           files: |

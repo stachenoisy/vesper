@@ -39,7 +39,7 @@ export function TimerTab({
         Countdown Duration
       </div>
 
-      {/* Airy Floating Tabular Digits — No Wireframe Box */}
+      {/* Airy Floating Tabular Digits - No Wireframe Box */}
       <div className="my-auto flex flex-col items-center justify-center">
         <NumberFlowGroup>
           <div className="flex items-center gap-2">

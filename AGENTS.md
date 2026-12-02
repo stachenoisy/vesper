@@ -1,4 +1,4 @@
-# Vesper — Windows 11 Liquid Glass Power Timer (Tauri v2 + React)
+# Vesper - Windows 11 Liquid Glass Power Timer (Tauri v2 + React)
 
 ## 1. Project Overview
 - **Target OS:** Windows 11 ONLY (64-bit). Do not add macOS/Linux fallbacks that complicate Win32 native calls.
@@ -49,7 +49,7 @@ Background async Tokio task emitting real-time telemetry events (`vesper://telem
 - Snooze overlay auto-shows when remaining time hits `<= 60` seconds and offers one-click `+15m Snooze` and `Cancel`.
 
 ## 4. Coding Rules
-- Keep ALL timer ticks, smart trigger evaluation, and power execution in Rust — NEVER rely on JS `setInterval` as the source of truth (WebView timers throttle when hidden).
+- Keep ALL timer ticks, smart trigger evaluation, and power execution in Rust; NEVER rely on JS `setInterval` as the source of truth (WebView timers throttle when hidden).
 - Use `window-vibrancy` (`apply_acrylic` or `apply_mica` for Win11) carefully; disable native acrylic on `pill` and `snooze` if transparent shaped corners need pure CSS liquid glass without square OS borders.
 - Every interactive region inside a `data-tauri-drag-region` MUST stop drag propagation (`data-tauri-drag-region="false"` or non-drag wrapper) so buttons remain clickable.
 - Keep `html, body, #root { background: transparent; overflow: hidden; user-select: none; }`.
